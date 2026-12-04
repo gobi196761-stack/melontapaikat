@@ -93,7 +93,7 @@ Maalismaa on PVO:n voimala, joten aseman oma päivän arvo julkaistaan vasta seu
 - Neljäs arvio (`neljas_arvio`): päivän D arvo = Q(p0) + C(D klo 12) − C(p0 klo 12), jossa C on jatkuva käyrä ja p0 tuorein mittauspäivä.
   - Mitatun tunnin jälkeen käyrää jatketaan kahden viimeisen tunnin derivaatalla.
   - Arvot lasketaan päiville p0 + 1 … kuluva päivä.
-  - Monen päivän kaavion menneet päivät (ennustehistoria) lasketaan toisella mallilla (`arvioi_paiva2`) keskivirheineen, koska se oli 90 päivän vertailussa tarkin (RMSE 12,9 m³/s; neljäs 19,5). `neljas_jalkikateen` on käytettävissä analyysiin. Ensimmäisen mallin arkistoarvot jäävät kaaviosta pois.
+  - Monen päivän kaavion menneet päivät (ennustehistoria) näyttävät sovelluksen silloin näyttämän arvion arkistosta (`arkistoidut_arviot`, kenttä `tanaan`, "arvio silloin (arkisto)") keskivirheineen, eli varsinaiset arvaukset. Päivät, joilta arkistoa ei ole, lasketaan jälkikäteen toisella mallilla (`arvioi_paiva2`, "toinen malli jälkikäteen (ei arkistossa)"). Toinen malli oli 90 päivän vertailussa tarkin (RMSE 12,9 m³/s; neljäs 19,5). `neljas_jalkikateen` on käytettävissä analyysiin.
   - Tuntikaavio näyttää jatkuvan käyrän ankkuroituna mittaukseen p0:n klo 12:sta kuluvan päivän loppuun.
   - Ensimmäisellekin mallille lasketaan tuntiarviot (`tuntiarviot1`: Siuruan ja Pudasjärven tuntiarvot, eilinen päiväarvo vertailuna, korjaus kuten `arvioi_paiva`). Tuntikaaviossa sen jatkuva käyrä näytetään oranssina rinnalla samaan mittaukseen ankkuroituna (`neljas_arvio(..., malli=1)`).
 

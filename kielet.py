@@ -112,6 +112,8 @@ SANAT = {
     "neljäs arvio tänään": "fourth estimate today",
     "mittaus + jatkuva tuntikäyrä": "measurement + continuous hourly curve",
     "toinen malli jälkikäteen": "second model afterwards",
+    "toinen malli jälkikäteen (ei arkistossa)": "second model afterwards (not archived)",
+    "laskettu jälkikäteen (ei arkistossa)": "computed afterwards (not archived)",
     "jatkuva tuntiarvio": "continuous hourly estimate",
     "mitattu": "measured",
     "ankkuroitu mittaukseen (päivän keskikohta klo 12), keskiyön askel poistettu": "anchored to the measurement (midday), midnight step removed",
