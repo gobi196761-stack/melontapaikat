@@ -457,7 +457,7 @@ def piirra(otsikko: str, alaotsikko: str, tanaan: dt.date, *,
     ryhma.append(f'<line x1="{tx:.1f}" x2="{tx:.1f}" y1="{YLA}" y2="{YLA + piirto_k}" stroke="#00bcd4" '
                  f'stroke-width="2" stroke-dasharray="6 4"/>')
     lukema = arvio if arvio is not None else paivan_arvo[0] if paivan_arvo else None
-    if toinen_arvio is not None:   # toinen arviomalli rinnalla: violetti ontto vinoneliö
+    if toinen_arvio is not None:   # vertailumalli rinnalla: violetti ontto vinoneliö
         ty = y(toinen_arvio[1])
         ryhma.append(vinonelio(tx, ty, 7, "#6a1b9a", ontto=True))
         ryhma.append(f'<text x="{tx - 10:.1f}" y="{ty + 18:.1f}" text-anchor="end" fill="#6a1b9a" font-weight="600" '
@@ -545,7 +545,7 @@ def piirra(otsikko: str, alaotsikko: str, tanaan: dt.date, *,
     if arvio is not None:
         selite.append(("vino", "#ef6c00", _t("arvio tänään")))
     if toinen_arvio is not None:
-        selite.append(("onttovino", "#6a1b9a", f"{_t('toinen arvio tänään')} ({toinen_arvio[0]})"))
+        selite.append(("onttovino", "#6a1b9a", f"{_t('vertailuarvio tänään')} ({toinen_arvio[0]})"))
     elif paivan_arvo:
         selite.append(("vino", "#ef6c00", f"{_t('tänään')}: {luku(paivan_arvo[0])} ({_t(paivan_arvo[1])})"))
     if kolmas_arvio is not None:

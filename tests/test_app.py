@@ -252,7 +252,8 @@ def test_arviomallin_kaavio(ajot, monkeypatch, vaaka):
     kuva = app.arvio_kaavio_svg("61/q6101750y", ajot)
     ET.fromstring(kuva)
     assert "Hawa&#x27;Ii (Iijoki, Maalismaa) – mittari" in kuva
-    assert "arvio Pudasjärvi + Siurua" in kuva and "ennuste tehty 18.10." in kuva
+    assert "arvio Siurua + Kurenalus + Livojoki + Pudasjärvi · ennuste tehty" in kuva and ">18.10.<" in kuva
+    assert "vertailuarvio tänään (Pudasjärvi + Siurua, eilinen korjaus)" in kuva
     assert "arvio tänään" in kuva and "ennusteen 5–95 %" in kuva
     # ennustehistoria: silloin näytetty arvio arkistosta (17.10.), muut päivät toisella mallilla jälkikäteen
     assert "arvio silloin (arkisto) (keskivirhe" in kuva and "toinen malli jälkikäteen (ei arkistossa) (keskivirhe" in kuva

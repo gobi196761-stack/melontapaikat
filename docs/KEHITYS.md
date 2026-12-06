@@ -59,13 +59,15 @@ Testit ovat `tests/`-hakemistossa, ja ne ajetaan komennolla `uv run pytest`. Tes
 
 Maalismaa on PVO:n voimala, joten aseman oma päivän arvo julkaistaan vasta seuraavana päivänä, eikä sille ole reaaliaikadataa. Siksi asemalle on kaksi arviomallia (`syke_data.py`).
 
-**Ensisijainen arvio, `ARVIOMALLIT`** ("Pudasjärvi + Siurua, eilinen korjaus"). Tämä ohjaa pisteitä.
+**Ensimmäinen arvio, `ARVIOMALLIT`** ("Pudasjärvi + Siurua, eilinen korjaus"). Vertailuarvio ("vertailuarvio tänään"); näytetään ja pisteytetään vain, jos toisen arvion syötteitä puuttuu.
 - Kaava: `Q = vakio + a·Q_Siurua + b·((H2 − 10590)/100)³ + c·ΔH + α^n·(havainto − malli n päivää sitten)`.
 - H on Pudasjärven (Tuulisalmi, N43) vedenkorkeus senttimetreinä. H2 on tämän päivän ja eilisen keskiarvo, ja ΔH on tämän päivän ja eilisen erotus.
 - Kertoimet valitaan tuoreimman havainnon mukaan: eri kertoimet alle ja yli 450 m³/s.
 - Ristiinvalidoitu keskivirhe on 15.9 m³/s.
 
-**Toinen arvio, `TARKENNETUT`/`Syotemalli`** ("Siurua + Kurenalus + Livojoki + Pudasjärvi"). Tämä näytetään vain tekstinä ja kaaviossa.
+**Toinen arvio, `TARKENNETUT`/`Syotemalli`** ("Siurua + Kurenalus + Livojoki + Pudasjärvi"). Näytetty ja pisteytetty arvo (`arvioi_tanaan`). Kausilla touko–15.11. 2022–2026 SYKE:n päiväarvoilla keskivirhe 12,4 m³/s, ensimmäisellä 15,0; yli 600 m³/s 7,2 / 8,1.
+- Talvella (16.11.–30.4., `KAUSI`) käytetään talvikertoimia (`talvi`), jotka on sovitettu talvipäiviin 2003–2026. Kausikertoimilla talven harha oli +8 m³/s; talvikertoimilla talvikausittain ristiinvalidoitu keskivirhe 15,8 m³/s (kausikertoimet 17,2).
+- Arkistossa `tanaan` on näytetty arvo, `tanaan1` ensimmäinen ja `tanaan2` toinen arvio.
 - Selittäjät: `[1, Q_{t−1}, Q_{t−2}, S, K, L, S', K', L', ((H2−h0)/100)³, ΔH, ti…su]`.
   - Q on Maalismaan oma virtaama. S, K ja L ovat Siuruan, Kurenaluksen ja Livojoen virtaamat. Pilkulliset (') ovat eilisiä arvoja.
   - Viikonpäivämuuttujat ovat mukana, koska säännöstelty voimala ajaa arkisin eri tavalla.

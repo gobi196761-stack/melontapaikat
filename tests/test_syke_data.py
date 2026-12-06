@@ -150,10 +150,11 @@ def test_toinen_arvio_syotteista_ja_kahdesta_edellisesta_paivasta():
     assert syke_data.arvioi_tanaan(l, arvioajot2()) is None
     # 18.10.2026 on sunnuntai; eilinen 398.97 >= 350 -> suurten virtaamien kertoimet
     odotettu = kaava2(m.iso, 398.97, 401.49, 66.8, 205.0, 40.0, 67.3, 210.0, 41.0, 10859, 10856, 6)
-    assert l.toinen_arvio == ("Siurua + Kurenalus + Livojoki + Pudasjärvi", pytest.approx(odotettu))
-    # ensisijainen arvio on edelleen nykyinen malli
-    assert l.lahde == "arvio Pudasjärvi + Siurua, eilinen korjaus"
-    assert l.havaittu == pytest.approx(syke_data.arvioi_paiva("61/q6101750y", arvioajot2(), dt.date(2026, 10, 18)))
+    # toinen arvio on näytetty ja pisteytetty arvo, ensimmäinen vertailuna rinnalla
+    assert l.lahde == "arvio Siurua + Kurenalus + Livojoki + Pudasjärvi"
+    assert l.havaittu == pytest.approx(odotettu)
+    assert l.toinen_arvio == ("Pudasjärvi + Siurua, eilinen korjaus", pytest.approx(
+        syke_data.arvioi_paiva("61/q6101750y", arvioajot2(), dt.date(2026, 10, 18))))
 
 
 def test_toinen_arvio_pienet_virtaamat_omilla_kertoimilla():
@@ -161,7 +162,25 @@ def test_toinen_arvio_pienet_virtaamat_omilla_kertoimilla():
     l = maalismaa()
     syke_data.arvioi_tanaan(l, arvioajot2(maalismaa_eilen=300.0, maalismaa_toissa=310.0))
     odotettu = kaava2(m.pieni, 300.0, 310.0, 66.8, 205.0, 40.0, 67.3, 210.0, 41.0, 10859, 10856, 6)
-    assert l.toinen_arvio[1] == pytest.approx(odotettu)
+    assert l.havaittu == pytest.approx(odotettu)
+
+
+def test_toinen_arvio_talvella_talvikertoimilla():
+    """16.11.–30.4. toinen arvio lasketaan talvikertoimilla (kausikertoimet on sovitettu touko–15.11.)."""
+    m = syke_data.TARKENNETUT["61/q6101750y"]
+    ajot = arvioajot2()
+    assert m.kertoimet(dt.date(2026, 10, 18), 398.97) == m.iso
+    assert m.kertoimet(dt.date(2026, 11, 15), 300.0) == m.pieni
+    assert m.kertoimet(dt.date(2026, 11, 16), 398.97) == m.talvi == m.kertoimet(dt.date(2027, 4, 30), 100.0)
+    assert m.kertoimet(dt.date(2027, 5, 1), 100.0) == m.pieni
+    kausi = syke_data.arvioi_paiva2("61/q6101750y", ajot, dt.date(2026, 10, 18))
+    assert kausi == pytest.approx(kaava2(m.iso, 398.97, 401.49, 66.8, 205.0, 40.0, 67.3, 210.0, 41.0, 10859, 10856, 6))
+    talvi_ajot = {k: {**v, **{n: {**s_, "ensim_pvm": (dt.date.fromisoformat(s_["ensim_pvm"]) + dt.timedelta(days=35))
+                                  .isoformat()} for n, s_ in v.items() if isinstance(s_, dict) and "ensim_pvm" in s_}}
+                  for k, v in ajot.items()}
+    talvella = syke_data.arvioi_paiva2("61/q6101750y", talvi_ajot, dt.date(2026, 11, 22))   # sunnuntai
+    assert talvella == pytest.approx(kaava2(m.talvi, 398.97, 401.49, 66.8, 205.0, 40.0, 67.3, 210.0, 41.0,
+                                            10859, 10856, 6))
 
 
 def test_toinen_arvio_puuttuva_eilinen_arvioidaan():

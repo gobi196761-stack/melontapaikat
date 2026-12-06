@@ -55,12 +55,16 @@ def test_oma_arvio_kuten_sovelluksessa():
     kaava = lambda q, h, h1: (k.vakio + k.virtaama * q + k.kuutio * (((h + h1) / 2 - 10590) / 100) ** 3
                               + k.muutos * (h - h1))
     odotettu = kaava(66.8, 10859, 10856) + k.alfa * (398.97 - kaava(67.3, 10856, 10856))
-    assert arvio["lahde"] == "arvio Pudasjärvi + Siurua, eilinen korjaus" and arvio["varoitukset"] == []
-    assert arvio["tanaan"] == pytest.approx(odotettu, abs=1e-3)
+    # näytetty arvo on toinen arvio; ensimmäinen ja toinen tallennetaan myös erikseen
+    toinen = syke_data.arvioi_paiva2("61/q6101750y", a, dt.date(2026, 10, 18))
+    assert arvio["lahde"] == "arvio Siurua + Kurenalus + Livojoki + Pudasjärvi" and arvio["varoitukset"] == []
+    assert arvio["malli"] == "Siurua + Kurenalus + Livojoki + Pudasjärvi"
+    assert arvio["tanaan"] == pytest.approx(toinen, abs=1e-3) == arvio["tanaan2"]
+    assert arvio["tanaan1"] == pytest.approx(odotettu, abs=1e-3)
     ka = ennustearkisto.kokoa(a, ARKISTOITU)["asemat"]["61/q6101750y"]["qinlask_ka"]
     assert len(arvio["ennuste"]) == 7
     assert arvio["ennuste"]["2026-10-19"] == pytest.approx(
-        odotettu + ka["2026-10-19"] - ka["2026-10-18"], abs=1e-3)
+        toinen + ka["2026-10-19"] - ka["2026-10-18"], abs=1e-3)
 
 
 def test_tuntimittaukset_ja_tuntiarviot():
