@@ -220,6 +220,9 @@ ARVIOMALLIT = {
 }
 
 
+KAUSI = ((5, 1), (11, 15))   # avovesikausi (kuukausi, päivä), jolle kausimallit on sovitettu
+
+
 @dataclass(frozen=True)
 class Syotemalli:
     """Q_t = b · [1, Q_{t−1}, Q_{t−2}, S, K, L, S', K', L', ((H2 − h0)/100)³, ΔH, ti … su].
@@ -227,7 +230,8 @@ class Syotemalli:
     Q = aseman oma virtaama (eilinen ja toissapäiväinen havainto tai niiden arvio), S, K, L =
     syöttöasemien virtaamat tänään ja eilen ('), H = vedenkorkeus (cm), H2 kahden päivän keskiarvo,
     ΔH = H − H', viikonpäivä (maanantai vertailutaso: säännöstelty voimalaitos ajaa arkena eri
-    tavalla). Kertoimet valitaan eilisen virtaaman mukaan (alle/yli `raja`).
+    tavalla). Avovesikaudella (KAUSI) kertoimet valitaan eilisen virtaaman mukaan (alle/yli `raja`);
+    talvella käytetään talvikertoimia (`talvi`), jos ne on annettu.
     """
     nimi: str
     virtaama_asemat: tuple[str, ...]  # "<alue>/<asema>", ajo.json: qhav / qinlask_ka
@@ -237,6 +241,12 @@ class Syotemalli:
     pieni: tuple[float, ...]
     iso: tuple[float, ...]
     reaaliaika: dict[str, str]        # asema -> reaaliaikatiedosto (REAALIAIKA_URL)
+    talvi: tuple[float, ...] | None = None   # 16.11.–30.4. (kausimallit on sovitettu touko–15.11.)
+
+    def kertoimet(self, paiva: dt.date, q1: float) -> tuple[float, ...]:
+        if self.talvi is not None and not (KAUSI[0] <= (paiva.month, paiva.day) <= KAUSI[1]):
+            return self.talvi
+        return self.iso if q1 >= self.raja else self.pieni
 
     def ajo_avaimet(self) -> list[str]:
         return [f"{a}/ajo.json" for a in (*self.virtaama_asemat, self.korkeus_asema)]
@@ -246,7 +256,11 @@ class Syotemalli:
 # (Hanhikoski 6101210), Pudasjärven vedenkorkeus (Tuulisalmi 6100710, N43) ja Maalismaan eilinen ja
 # toissapäiväinen virtaama. Sovitettu SYKE:n päiväarvoihin touko–15.11. 2003–2026 erikseen
 # alle/yli 350 m³/s (eilisen mukaan). Vuosittain ristiinvalidoitu keskivirhe 13.8 m³/s, yli
-# 500 m³/s: 12.9 (edellinen malli Pudasjärvi + Siurua + eilinen korjaus: 15.9 / 14.1).
+# 500 m³/s: 12.9 (edellinen malli Pudasjärvi + Siurua + eilinen korjaus: 15.9 / 14.1). Talvikertoimet
+# (16.11.–30.4.) sovitettu samoihin muuttujiin talvipäivistä 2003–2026 (3 862 pv): talvikausittain
+# ristiinvalidoitu keskivirhe 2021/22–2026/27 15.8 m³/s, harha −0.3 (kausikertoimilla 17.2 / +8.1).
+# Toinen arvio on Maalismaan näytetty ja pisteytetty arvo (arvioi_tanaan); kausilla 2022–2026 päiväarvoilla
+# keskivirhe 12.4 m³/s (ensimmäinen arvio 15.0).
 TARKENNETUT = {
     "61/q6101750y": Syotemalli(
         "Siurua + Kurenalus + Livojoki + Pudasjärvi", ("61/q6101600y", "61/q6100700y", "61/q6101210y"),
@@ -256,7 +270,9 @@ TARKENNETUT = {
         iso=(8.38867, 0.848733, -0.0182474, 0.89351, 0.0205082, -0.123022, -0.677273, 0.1234, 0.195582,
              0.397231, 1.16092, 0.417417, -1.21062, -1.31787, -2.20016, 1.08905, -0.582837),
         reaaliaika={"61/q6101600y": "Q6101600", "61/q6100700y": "Q6100700", "61/q6101210y": "Q6101210",
-                    "61/l611331001y": "W6100710_N43"}),
+                    "61/l611331001y": "W6100710_N43"},
+        talvi=(12.0546, 0.557932, 0.25666, 1.06046, 1.22309, -0.0307611, -0.701102, -1.13493, 0.0994868,
+               0.44417, -0.0907292, -7.80562, -6.24194, -6.0891, -4.27769, -10.6977, -5.91448)),
 }
 
 
@@ -331,7 +347,7 @@ def arvioi_paiva2(asema: str, ajot: dict[str, dict], paiva: dt.date, _syvyys: in
     h, h1 = h * 100, h1 * 100
     x = [1.0, q1, q2, s, k, l, s1, k1, l1, (((h + h1) / 2 - malli.h0) / 100) ** 3, h - h1] \
         + [1.0 if paiva.weekday() == i else 0.0 for i in range(1, 7)]
-    b = malli.iso if q1 >= malli.raja else malli.pieni
+    b = malli.kertoimet(paiva, q1)
     return sum(xi * bi for xi, bi in zip(x, b))
 
 
@@ -415,7 +431,7 @@ def tuntiarviot(asema: str, ajot: dict[str, dict], paiva: dt.date) -> dict | Non
         return None
     viim = min(max(int(t[11:13]) for t in (ajot.get(f"{a}/reaaliaika_tunnit") or {}) if t[:10] == paiva.isoformat())
                for a in (*malli.virtaama_asemat, malli.korkeus_asema))
-    b = malli.iso if q1 >= malli.raja else malli.pieni
+    b = malli.kertoimet(paiva, q1)
     vp = [1.0 if paiva.weekday() == i else 0.0 for i in range(1, 7)]
     arvot = {}
     for t in range(24):
@@ -667,14 +683,18 @@ def arvioi_tanaan(lukema: Kaaviolukema, ajot: dict[str, dict], kuluva: dt.date |
     except (KeyError, TypeError, ValueError):
         return None
     arvo = arvioi_paiva(asema, ajot, tanaan)
-    if arvo is None:
+    arvo2 = arvioi_paiva2(asema, ajot, tanaan) if asema in TARKENNETUT else None
+    if arvo is None and arvo2 is None:
         return f"{asema}: arviomallin ({malli.nimi}) syötteitä puuttuu – käytetään havaintoa"
-    lukema.havaittu, lukema.havaittu_paivia_sitten = arvo, 0
-    lukema.tietolahde = f"arvio {malli.nimi}"
-    if asema in TARKENNETUT:   # toinen ja kolmas arvio rinnalle (eivät vaikuta pisteisiin)
-        arvo2 = arvioi_paiva2(asema, ajot, tanaan)
-        if arvo2 is not None:
-            lukema.toinen_arvio = (TARKENNETUT[asema].nimi, arvo2)
+    if arvo2 is not None:   # toinen arvio on tarkempi: näytetään ja pisteytetään, ensimmäinen vertailuna
+        lukema.havaittu, lukema.havaittu_paivia_sitten = arvo2, 0
+        lukema.tietolahde = f"arvio {TARKENNETUT[asema].nimi}"
+        if arvo is not None:
+            lukema.toinen_arvio = (malli.nimi, arvo)
+    else:
+        lukema.havaittu, lukema.havaittu_paivia_sitten = arvo, 0
+        lukema.tietolahde = f"arvio {malli.nimi}"
+    if asema in TARKENNETUT:   # kolmas ja neljäs arvio rinnalle (eivät vaikuta pisteisiin)
         # kolmas ja neljäs: kuluva Suomen päivä (päivällä SYKE:n "tänään" on vielä eilinen)
         paiva = max(kuluva or suomen_paiva(), tanaan)
         kolmas = kolmas_arvio(asema, ajot, paiva)

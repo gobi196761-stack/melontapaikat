@@ -241,8 +241,8 @@ def kuvaa_lukema(l: Kaaviolukema, ennustepaiva: int = 3) -> str:
     ti = l.tulvaindeksi
     if ti is not None:
         teksti += f", tulvaindeksi {ti:.2f}"
-    if l.toinen_arvio is not None:   # toinen arviomalli rinnalla (syke_data.TARKENNETUT)
-        teksti += f", toinen arvio {_luku(l.toinen_arvio[1], l.yksikko)}"
+    if l.toinen_arvio is not None:   # vertailumalli rinnalla (ensimmäinen arvio, kun näytetään toinen)
+        teksti += f", vertailuarvio {_luku(l.toinen_arvio[1], l.yksikko)}"
     for nimi, arvio in (("kolmas", l.kolmas_arvio), ("neljäs", l.neljas_arvio)):   # kuluvan päivän arviot
         if arvio is not None:
             pvm = f" ({arvio[2].day}.{arvio[2].month}.)" if arvio[2].day != l.tanaan_paiva else ""

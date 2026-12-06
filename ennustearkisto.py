@@ -73,6 +73,10 @@ def asematiedot(ajo: dict) -> dict:
     }
 
 
+def _pyorista(arvo: float | None) -> float | None:
+    return None if arvo is None else round(arvo, 3)
+
+
 def oma_arvio(asema: str, ajot: dict[str, dict]) -> dict | None:
     """Sovelluksen tämän päivän arvo ja ennuste arviomallin asemalle (kuten melonta.py)."""
     oma = ajot.get(f"{asema}/ajo.json")
@@ -89,12 +93,14 @@ def oma_arvio(asema: str, ajot: dict[str, dict]) -> dict | None:
         if v is not None:
             ennuste[(t + dt.timedelta(days=n)).isoformat()] = round(v, 3)
     return {
-        "malli": syke_data.ARVIOMALLIT[asema].nimi,
+        "malli": lukema.tietolahde.removeprefix("arvio ") if lukema.tietolahde.startswith("arvio")
+        else syke_data.ARVIOMALLIT[asema].nimi,   # näytetty malli (toinen, jos sen syötteet saatiin)
         "lahde": lukema.lahde,
         "ennustepvm_www": t.isoformat(),
-        "tanaan": None if lukema.arvo is None else round(lukema.arvo, 3),
-        # toinen arvio (syke_data.TARKENNETUT), tallennetaan vertailua varten
-        "tanaan2": None if lukema.toinen_arvio is None else round(lukema.toinen_arvio[1], 3),
+        "tanaan": None if lukema.arvo is None else round(lukema.arvo, 3),   # näytetty ja pisteytetty arvio
+        # ensimmäinen (ARVIOMALLIT) ja toinen arvio (TARKENNETUT) erikseen vertailua varten
+        "tanaan1": _pyorista(syke_data.arvioi_paiva(asema, ajot, t)),
+        "tanaan2": _pyorista(syke_data.arvioi_paiva2(asema, ajot, t)) if asema in syke_data.TARKENNETUT else None,
         # kolmas arvio: tuorein havainto + tuntiarvioiden derivaatta (syke_data.kolmas_arvio)
         "tanaan3": None if lukema.kolmas_arvio is None else round(lukema.kolmas_arvio[1], 3),
         # neljäs arvio: tuorein havainto + tuntikäyrän muutos (syke_data.neljas_arvio)
